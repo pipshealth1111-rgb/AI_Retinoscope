@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retinoscope Bench</title>
+  <link rel="icon" type="image/png" href="brand/pips-health-mark.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="disclaimer" role="note"><strong>Research prototype.</strong> Not for diagnosis or clinical decisions.</div>
+  <header class="topbar">
+    <div class="brand">
+      <img class="wordmark" src="brand/pips-health-wordmark.png" alt="pips health" width="150" height="48">
+      <div class="brand-sub">Retinoscope Bench <span id="version"></span></div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="capture" aria-selected="true">Capture</button>
+      <button role="tab" data-tab="log">Session log</button>
+      <button role="tab" data-tab="about">About</button>
+    </nav>
+    <div class="model-pill" id="modelPill">Model: …</div>
+  </header>
+
+  <main>
+    <!-- CAPTURE -->
+    <section id="tab-capture" class="tab active">
+      <div class="grid-capture">
+        <form class="card" id="sessionForm" autocomplete="off">
+          <h2>Session</h2>
+          <label>Operator<input name="operator" required placeholder="e.g. Dr A. Sharma"></label>
+          <label>Role
+            <select name="operator_role">
+              <option>GP</option><option>Nurse / health worker</option><option>Optometrist</option>
+              <option>Ophthalmologist</option><option>Engineer</option>
+            </select>
+          </label>
+          <label>Site<input name="site" placeholder="e.g. Bench lab"></label>
+          <hr>
+          <label>Subject code <span class="muted">(no names)</span><input name="subject_code" required placeholder="e.g. B-0001" pattern="[A-Za-z0-9\-_]{1,20}"></label>
+          <div class="field">
+            <span>Eye</span>
+            <div class="seg" id="eyeSeg">
+              <input type="radio" name="eye" value="R" id="eyeR" checked><label for="eyeR">Right (OD)</label>
+              <input type="radio" name="eye" value="L" id="eyeL"><label for="eyeL">Left (OS)</label>
+            </div>
+          </div>
+          <div class="field">
+            <span>Pupil dilated</span>
+            <div class="seg">
+              <input type="radio" name="dilated" value="yes" id="dilY" checked><label for="dilY">Yes</label>
+              <input type="radio" name="dilated" value="no" id="dilN"><label for="dilN">No</label>
+            </div>
+          </div>
+          <label>Notes<textarea name="notes" rows="2" placeholder="Optional"></textarea></label>
+        </form>
+
+        <div class="card viewer">
+          <div class="viewer-head">
+            <h2>Camera</h2>
+            <div class="viewer-tools">
+              <select id="cameraSelect" aria-label="Camera"><option value="">No camera</option></select>
+              <button class="btn ghost" id="startCam" type="button">Start camera</button>
+            </div>
+          </div>
+          <div class="stage" id="stage">
+            <video id="video" playsinline muted></video>
+            <img id="still" alt="Captured fundus image" hidden>
+            <div class="stage-empty" id="stageEmpty">
+              <p>Start the camera, or drop a fundus image here.</p>
+            </div>
+            <div class="reticle" aria-hidden="true"></div>
+          </div>
+          <div class="viewer-foot">
+            <span class="muted" id="camInfo"></span>
+            <div class="actions">
+              <label class="btn ghost" for="fileInput">Import image</label>
+              <input type="file" id="fileInput" accept="image/*" hidden>
+              <button class="btn primary" id="captureBtn" type="button" disabled>Capture <kbd>Space</kbd></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card result" id="result">
+          <h2>Result</h2>
+          <div class="result-empty" id="resultEmpty">Capture or import an image to check quality and grade it.</div>
+          <div id="resultBody" hidden>
+            <div class="verdict" id="verdict"></div>
+            <ul class="checks" id="checks"></ul>
+            <div class="dr" id="dr"></div>
+            <div class="result-actions">
+              <button class="btn ghost" id="retakeBtn" type="button">Retake</button>
+              <button class="btn primary" id="nextEyeBtn" type="button">Next eye</button>
+            </div>
+            <p class="fine" id="captureMeta"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOG -->
+    <section id="tab-log" class="tab">
+      <div class="tiles" id="tiles"></div>
+      <div class="card">
+        <div class="card-head">
+          <h2>By operator</h2>
+          <a class="btn ghost" href="/api/export.csv" download>Export CSV</a>
+        </div>
+        <div class="table-wrap"><table id="opTable"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Captures</h2><label class="inline">Reviewer <input id="reviewer" placeholder="Ophthalmologist name"></label></div>
+        <p class="muted">Expert review: mark each image gradable or not, and give your own grade. This calibrates the quality gate and the model.</p>
+        <div class="table-wrap"><table id="capTable"></table></div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="tab-about" class="tab">
+      <div class="card prose">
+        <h2>About this prototype</h2>
+        <p>This bench app supports the PIPS Health AI Retinoscope proof of concept. It answers one question first: <strong>can a GP, with a dilated pupil, take a fundus image that is good enough to grade?</strong></p>
+        <ul>
+          <li><strong>Quality gate:</strong> five classical checks (retina in view, exposure, focus, vessel contrast, even illumination). Only images that pass all five are graded.</li>
+          <li><strong>DR grading:</strong> a third-party open-source model, run on this computer. Output is on the ICDR scale; moderate NPDR or worse is shown as referable.</li>
+          <li><strong>Data:</strong> images and results stay on this computer under <code>data/</code>. Use subject codes only, never names.</li>
+        </ul>
+        <p class="warn"><strong>Not a medical device.</strong> Not developed under IEC 62304 or ISO 13485, not validated, not CDSCO-approved. Do not use results for any patient decision. The product software will be built from scratch under design control.</p>
+        <h3>Installed model</h3>
+        <div id="modelCard" class="muted">Loading…</div>
+        <h3>Quality thresholds</h3>
+        <div class="table-wrap"><table id="thrTable"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
